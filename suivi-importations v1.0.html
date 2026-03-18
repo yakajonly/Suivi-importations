@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi Importations</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #f5f6fa;
+    --surface: #ffffff;
+    --surface2: #f0f2f8;
+    --border: #e2e6f0;
+    --text: #1a1f36;
+    --muted: #8890aa;
+    --accent: #3b82f6;
+    --accent2: #2563eb;
+    --green: #16a34a;
+    --amber: #d97706;
+    --red: #dc2626;
+    --cyan: #0891b2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--accent2);
+    letter-spacing: 0.04em;
+  }
+  .logo span { color: var(--muted); }
+
+  /* STATS BAR */
+  .stats-bar {
+    display: flex;
+    gap: 12px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .stat-chip:hover { border-color: var(--accent); }
+  .stat-chip.active { border-color: var(--accent); background: #eff6ff; }
+  .stat-chip .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+  }
+  .dot-all { background: var(--muted); }
+  .dot-fournisseur { background: var(--amber); }
+  .dot-encours { background: var(--cyan); }
+  .dot-livre { background: var(--green); }
+  .stat-chip .label { color: var(--muted); font-size: 12px; }
+  .stat-chip .count { font-weight: 600; font-size: 15px; }
+
+  /* TOOLBAR */
+  .toolbar {
+    padding: 14px 24px;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all .15s;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:hover { background: #2563eb; }
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent2); }
+  .search-wrap {
+    margin-left: auto;
+    position: relative;
+  }
+  .search-wrap input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 8px 12px 8px 34px;
+    width: 220px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); }
+  .search-wrap svg { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+  /* TABLE */
+  .table-wrap {
+    padding: 0 24px 24px;
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 980px;
+  }
+  thead tr {
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background .1s;
+  }
+  tbody tr:hover { background: var(--surface2); }
+  td {
+    padding: 11px 12px;
+    vertical-align: middle;
+  }
+  .mono { font-family: 'DM Mono', monospace; font-size: 12px; }
+  .text-muted { color: var(--muted); }
+
+  /* BADGES */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .badge-fournisseur { background: #fef3c7; color: var(--amber); border: 1px solid #fde68a; }
+  .badge-encours { background: #e0f2fe; color: var(--cyan); border: 1px solid #bae6fd; }
+  .badge-livre { background: #dcfce7; color: var(--green); border: 1px solid #bbf7d0; }
+
+  .transport-badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 4px;
+    font-size: 11px; font-weight: 500;
+  }
+  .transport-bateau { background: #dbeafe; color: #1d4ed8; }
+  .transport-avion { background: #ede9fe; color: #7c3aed; }
+
+  /* ACTION BTNS */
+  .action-row { display: flex; gap: 6px; }
+  .icon-btn {
+    width: 28px; height: 28px;
+    display: inline-flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent2); }
+  .icon-btn.whatsapp:hover { border-color: #22c55e; color: #22c55e; }
+  .icon-btn.danger:hover { border-color: var(--red); color: var(--red); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--muted);
+  }
+  .empty svg { opacity: .3; margin-bottom: 12px; }
+  .empty p { font-size: 13px; margin-top: 6px; }
+
+  /* MODAL */
+  .overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.6);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-title { font-size: 15px; font-weight: 600; }
+  .modal-close {
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; border: 1px solid var(--border);
+    background: transparent; color: var(--muted); cursor: pointer;
+  }
+  .modal-close:hover { color: var(--text); }
+  .modal-body { padding: 18px 22px; }
+  .modal-footer { padding: 14px 22px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* FORM */
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group.full { grid-column: 1 / -1; }
+  label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    transition: border-color .15s;
+    width: 100%;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  select option { background: var(--surface2); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  /* WHATSAPP MODAL */
+  .wa-preview {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    margin-top: 14px;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .btn-whatsapp {
+    background: #16a34a;
+    color: #fff;
+  }
+  .btn-whatsapp:hover { background: #15803d; }
+
+  /* DETAIL VIEW */
+  .detail-row { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .detail-row:last-child { border-bottom: none; }
+  .detail-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; min-width: 130px; padding-top: 2px; }
+  .detail-value { font-size: 13px; flex: 1; }
+
+  /* RESPONSIVE */
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr; }
+    header { padding: 12px 14px; }
+    .stats-bar, .toolbar, .table-wrap { padding-left: 14px; padding-right: 14px; }
+    .search-wrap { margin-left: 0; width: 100%; }
+    .search-wrap input { width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">IMPORT<span>.</span>TRACKER</div>
+  <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace" id="headerCount"></div>
+</header>
+
+<div class="stats-bar" id="statsBar">
+  <div class="stat-chip active" data-filter="all" onclick="setFilter('all',this)">
+    <div class="dot dot-all"></div>
+    <span class="label">Tous</span>
+    <span class="count" id="cnt-all">0</span>
+  </div>
+  <div class="stat-chip" data-filter="Colis Fourniss" onclick="setFilter('Colis Fourniss',this)">
+    <div class="dot dot-fournisseur"></div>
+    <span class="label">Colis Fournisseur</span>
+    <span class="count" id="cnt-fourniss">0</span>
+  </div>
+  <div class="stat-chip" data-filter="En cours" onclick="setFilter('En cours',this)">
+    <div class="dot dot-encours"></div>
+    <span class="label">En cours</span>
+    <span class="count" id="cnt-encours">0</span>
+  </div>
+  <div class="stat-chip" data-filter="Livré" onclick="setFilter('Livré',this)">
+    <div class="dot dot-livre"></div>
+    <span class="label">Livrés</span>
+    <span class="count" id="cnt-livre">0</span>
+  </div>
+</div>
+
+<div class="toolbar">
+  <button class="btn btn-primary" onclick="openAdd()">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Nouveau colis
+  </button>
+  <div class="search-wrap">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input type="text" id="searchInput" placeholder="Rechercher…" oninput="renderTable()">
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table>
+    <thead>
+      <tr>
+        <th>Date Commande</th>
+        <th>Liv. Chine</th>
+        <th>Article</th>
+        <th>Coût (FCFA)</th>
+        <th>Fournisseur</th>
+        <th>N° Commande</th>
+        <th>CBM/Kg</th>
+        <th>Transport</th>
+        <th>N° Tracking</th>
+        <th>Statut</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="emptyState" style="display:none">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"/><path d="m7.5 4.27 9 5.15"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/><circle cx="18.5" cy="15.5" r="2.5"/><path d="M20.27 17.27 22 19"/></svg>
+    <p>Aucun colis trouvé</p>
+    <p style="margin-top:6px;font-size:12px">Ajoutez votre premier colis avec le bouton ci-dessus</p>
+  </div>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="formOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="formTitle">Nouveau colis</div>
+      <button class="modal-close" onclick="closeModal('formOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Date Commande *</label>
+          <input type="date" id="f-dateCmd">
+        </div>
+        <div class="form-group">
+          <label>D. Livraison Chine</label>
+          <input type="date" id="f-dateLiv">
+        </div>
+        <div class="form-group full">
+          <label>Détails Article *</label>
+          <textarea id="f-article" placeholder="Description de l'article…"></textarea>
+        </div>
+        <div class="form-group">
+          <label>Coût (FCFA)</label>
+          <input type="number" id="f-cout" placeholder="0">
+        </div>
+        <div class="form-group">
+          <label>Nom Fournisseur</label>
+          <input type="text" id="f-fournisseur" placeholder="Ex: Alibaba Seller">
+        </div>
+        <div class="form-group">
+          <label>N° Commande</label>
+          <input type="text" id="f-numCmd" placeholder="Ex: ORD-2024-001">
+        </div>
+        <div class="form-group">
+          <label>CBM ou Kg</label>
+          <input type="text" id="f-cbm" placeholder="Ex: 0.5 CBM / 10 Kg">
+        </div>
+        <div class="form-group">
+          <label>Type Transport</label>
+          <select id="f-transport">
+            <option value="Bateau">🚢 Bateau</option>
+            <option value="Avion">✈️ Avion</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>N° Tracking</label>
+          <input type="text" id="f-tracking" placeholder="Ex: CN123456789">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="f-statut">
+            <option value="Colis Fourniss">Colis Fournisseur</option>
+            <option value="En cours">En cours</option>
+            <option value="Livré">Livré</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('formOverlay')">Annuler</button>
+      <button class="btn btn-primary" onclick="saveEntry()">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<!-- WHATSAPP MODAL -->
+<div class="overlay" id="waOverlay">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <div class="modal-title">Partager sur WhatsApp</div>
+      <button class="modal-close" onclick="closeModal('waOverlay')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--muted);font-size:13px">Message généré avec la date de commande et le numéro de tracking :</p>
+      <div class="wa-preview" id="waText"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="copyWa()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        Copier
+      </button>
+      <a id="waLink" href="#" target="_blank" class="btn btn-whatsapp">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+        Ouvrir WhatsApp
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="overlay" id="detailOverlay">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Détail du colis</div>
+      <button class="modal-close" onclick="closeModal('detailOverlay')">✕</button>
+    </div>
+    <div class="modal-body" id="detailBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('detailOverlay')">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORE_KEY = 'import_tracker_v1';
+let data = [];
+let editId = null;
+let currentFilter = 'all';
+
+function load() {
+  try { data = JSON.parse(localStorage.getItem(STORE_KEY)) || []; } catch(e) { data = []; }
+}
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(data));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function fmt(d) {
+  if (!d) return '—';
+  const [y,m,j] = d.split('-');
+  return `${j}/${m}/${y}`;
+}
+function fmtNum(n) {
+  if (!n && n !== 0) return '—';
+  return Number(n).toLocaleString('fr-FR') + ' F';
+}
+
+function statusBadge(s) {
+  if (s === 'Colis Fourniss') return `<span class="badge badge-fournisseur"><span style="width:6px;height:6px;border-radius:50%;background:var(--amber);display:inline-block"></span>Colis Fournisseur</span>`;
+  if (s === 'En cours') return `<span class="badge badge-encours"><span style="width:6px;height:6px;border-radius:50%;background:var(--cyan);display:inline-block"></span>En cours</span>`;
+  if (s === 'Livré') return `<span class="badge badge-livre"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block"></span>Livré</span>`;
+  return s;
+}
+
+function transportBadge(t) {
+  if (t === 'Bateau') return `<span class="transport-badge transport-bateau">🚢 Bateau</span>`;
+  if (t === 'Avion') return `<span class="transport-badge transport-avion">✈️ Avion</span>`;
+  return t;
+}
+
+function setFilter(f, el) {
+  currentFilter = f;
+  document.querySelectorAll('.stat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  renderTable();
+}
+
+function getFiltered() {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  return data.filter(r => {
+    const matchFilter = currentFilter === 'all' || r.statut === currentFilter;
+    if (!matchFilter) return false;
+    if (!q) return true;
+    return [r.article, r.fournisseur, r.numCmd, r.tracking, r.statut].join(' ').toLowerCase().includes(q);
+  });
+}
+
+function renderTable() {
+  const rows = getFiltered();
+  const tbody = document.getElementById('tbody');
+  const empty = document.getElementById('emptyState');
+
+  // update counts
+  document.getElementById('cnt-all').textContent = data.length;
+  document.getElementById('cnt-fourniss').textContent = data.filter(r=>r.statut==='Colis Fourniss').length;
+  document.getElementById('cnt-encours').textContent = data.filter(r=>r.statut==='En cours').length;
+  document.getElementById('cnt-livre').textContent = data.filter(r=>r.statut==='Livré').length;
+  document.getElementById('headerCount').textContent = `${data.length} colis`;
+
+  if (rows.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = rows.map(r => `
+    <tr>
+      <td class="mono">${fmt(r.dateCmd)}</td>
+      <td class="mono text-muted">${fmt(r.dateLiv)}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escHtml(r.article)}">${escHtml(r.article) || '—'}</td>
+      <td class="mono">${fmtNum(r.cout)}</td>
+      <td>${escHtml(r.fournisseur) || '—'}</td>
+      <td class="mono text-muted">${escHtml(r.numCmd) || '—'}</td>
+      <td class="text-muted">${escHtml(r.cbm) || '—'}</td>
+      <td>${transportBadge(r.transport)}</td>
+      <td class="mono" style="font-size:12px">${escHtml(r.tracking) || '—'}</td>
+      <td>${statusBadge(r.statut)}</td>
+      <td>
+        <div class="action-row">
+          <button class="icon-btn" title="Voir détail" onclick="viewDetail('${r.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button class="icon-btn whatsapp" title="Partager sur WhatsApp" onclick="openWa('${r.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+          </button>
+          <button class="icon-btn" title="Modifier" onclick="openEdit('${r.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </button>
+          <button class="icon-btn danger" title="Supprimer" onclick="deleteEntry('${r.id}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function escHtml(s) {
+  if (!s) return '';
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('formTitle').textContent = 'Nouveau colis';
+  ['dateCmd','dateLiv','article','cout','fournisseur','numCmd','cbm','tracking'].forEach(k => {
+    const el = document.getElementById('f-'+k);
+    if(el) el.value = '';
+  });
+  document.getElementById('f-transport').value = 'Bateau';
+  document.getElementById('f-statut').value = 'Colis Fourniss';
+  document.getElementById('formOverlay').classList.add('open');
+}
+
+function openEdit(id) {
+  const r = data.find(x => x.id === id);
+  if (!r) return;
+  editId = id;
+  document.getElementById('formTitle').textContent = 'Modifier le colis';
+  document.getElementById('f-dateCmd').value = r.dateCmd || '';
+  document.getElementById('f-dateLiv').value = r.dateLiv || '';
+  document.getElementById('f-article').value = r.article || '';
+  document.getElementById('f-cout').value = r.cout || '';
+  document.getElementById('f-fournisseur').value = r.fournisseur || '';
+  document.getElementById('f-numCmd').value = r.numCmd || '';
+  document.getElementById('f-cbm').value = r.cbm || '';
+  document.getElementById('f-transport').value = r.transport || 'Bateau';
+  document.getElementById('f-tracking').value = r.tracking || '';
+  document.getElementById('f-statut').value = r.statut || 'Colis Fourniss';
+  document.getElementById('formOverlay').classList.add('open');
+}
+
+function saveEntry() {
+  const dateCmd = document.getElementById('f-dateCmd').value;
+  const article = document.getElementById('f-article').value.trim();
+  if (!dateCmd || !article) { alert('Date commande et article sont obligatoires.'); return; }
+
+  const entry = {
+    id: editId || uid(),
+    dateCmd,
+    dateLiv: document.getElementById('f-dateLiv').value,
+    article,
+    cout: document.getElementById('f-cout').value,
+    fournisseur: document.getElementById('f-fournisseur').value.trim(),
+    numCmd: document.getElementById('f-numCmd').value.trim(),
+    cbm: document.getElementById('f-cbm').value.trim(),
+    transport: document.getElementById('f-transport').value,
+    tracking: document.getElementById('f-tracking').value.trim(),
+    statut: document.getElementById('f-statut').value,
+  };
+
+  if (editId) {
+    const idx = data.findIndex(x => x.id === editId);
+    data[idx] = entry;
+  } else {
+    data.unshift(entry);
+  }
+  save();
+  closeModal('formOverlay');
+  renderTable();
+}
+
+function deleteEntry(id) {
+  if (!confirm('Supprimer ce colis ?')) return;
+  data = data.filter(x => x.id !== id);
+  save();
+  renderTable();
+}
+
+function openWa(id) {
+  const r = data.find(x => x.id === id);
+  if (!r) return;
+  const msg = `📦 *Suivi Colis*\n\n📅 Date commande : ${fmt(r.dateCmd)}\n🔍 N° Tracking : ${r.tracking || 'N/A'}\n📦 Article : ${r.article || 'N/A'}\n🚚 Transport : ${r.transport || 'N/A'}\n📌 Statut : ${r.statut}`;
+  document.getElementById('waText').textContent = msg;
+  const encoded = encodeURIComponent(msg);
+  document.getElementById('waLink').href = `https://wa.me/?text=${encoded}`;
+  document.getElementById('waOverlay').classList.add('open');
+}
+
+function copyWa() {
+  const text = document.getElementById('waText').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.currentTarget;
+    const orig = btn.innerHTML;
+    btn.innerHTML = '✓ Copié';
+    btn.style.color = 'var(--green)';
+    setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; }, 1500);
+  });
+}
+
+function viewDetail(id) {
+  const r = data.find(x => x.id === id);
+  if (!r) return;
+  const fields = [
+    ['Date Commande', fmt(r.dateCmd)],
+    ['D. Livraison Chine', fmt(r.dateLiv)],
+    ['Détails Article', r.article || '—'],
+    ['Coût (FCFA)', fmtNum(r.cout)],
+    ['Fournisseur', r.fournisseur || '—'],
+    ['N° Commande', r.numCmd || '—'],
+    ['CBM / Kg', r.cbm || '—'],
+    ['Transport', r.transport || '—'],
+    ['N° Tracking', r.tracking || '—'],
+    ['Statut', r.statut],
+  ];
+  document.getElementById('detailBody').innerHTML = fields.map(([l,v]) => `
+    <div class="detail-row">
+      <div class="detail-label">${l}</div>
+      <div class="detail-value">${escHtml(String(v))}</div>
+    </div>
+  `).join('');
+  document.getElementById('detailOverlay').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close on overlay click
+document.querySelectorAll('.overlay').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) el.classList.remove('open'); });
+});
+
+// Init
+load();
+renderTable();
+</script>
+</body>
+</html>
